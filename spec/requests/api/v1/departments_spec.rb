@@ -1,0 +1,85 @@
+require 'rails_helper'
+
+RSpec.describe "Api::V1::Departments", type: :request do
+  describe "GET /api/v1/departments" do
+    it "returns all departments" do
+      departments = [ create(:department), create(:department) ]
+
+      get "/api/v1/departments"
+
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body).dig("data").pluck("id")).to match_array(departments.map(&:id))
+    end
+  end
+
+  describe "POST /api/v1/departments" do
+    it "creates a department and returns its record" do
+      department = build(:department)
+      post "/api/v1/departments", params: { department: { name: department.name } }, as: :json
+
+      expect(response).to have_http_status(:created)
+      body = JSON.parse(response.body)
+      expect(body.dig("message")).to eq("Department created successfully")
+      expect(body.dig("data", "name")).to eq(department.name)
+    end
+
+    it "rejects a blank name" do
+      department = build(:department, name: "")
+
+      expect {
+        post "/api/v1/departments", params: { department: { name: department.name } }, as: :json
+      }.not_to change(Department, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(JSON.parse(response.body).dig("message")).to include("Name can't be blank")
+    end
+
+    it "rejects an existing name" do
+      department = create(:department)
+
+      expect {
+        post "/api/v1/departments", params: { department: { name: department.name } }, as: :json
+      }.not_to change(Department, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(JSON.parse(response.body).dig("message")).to include("Name has already been taken")
+    end
+  end
+
+  describe "PATCH /api/v1/departments/:id" do
+    let!(:department) { create(:department) }
+
+    it "updates a department and returns its record" do
+      updated_department = build(:department)
+      patch "/api/v1/departments/#{department.id}", params: { department: { name: updated_department.name } }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      body = JSON.parse(response.body)
+      expect(body.dig("message")).to eq("Department updated successfully")
+      expect(body.dig("data", "id")).to eq(department.id)
+      expect(body.dig("data", "name")).to eq(updated_department.name)
+      expect(department.reload.name).to eq(updated_department.name)
+    end
+
+    it "rejects a blank name without changing the department" do
+      original_name = department.name
+      invalid_department = build(:department, name: "")
+      patch "/api/v1/departments/#{department.id}", params: { department: { name: invalid_department.name } }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(JSON.parse(response.body).dig("message")).to include("Name can't be blank")
+      expect(department.reload.name).to eq(original_name)
+    end
+
+    it "rejects an existing name without changing the department" do
+      original_name = department.name
+      existing_department = create(:department)
+
+      patch "/api/v1/departments/#{department.id}", params: { department: { name: existing_department.name } }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(JSON.parse(response.body).dig("message")).to include("Name has already been taken")
+      expect(department.reload.name).to eq(original_name)
+    end
+  end
+end
