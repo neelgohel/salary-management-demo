@@ -54,3 +54,4 @@ group :development, :test do
 end
 
 gem "factory_bot", ">= 6.7"
+gem 'simplecov', require: false, group: :test
