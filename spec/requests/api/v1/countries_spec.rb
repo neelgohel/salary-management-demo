@@ -1,21 +1,24 @@
 require 'rails_helper'
 
 RSpec.describe "Api::V1::Countries", type: :request do
+  let!(:auth_employee) { create(:employee) }
+  let(:auth_headers) { jwt_headers_for(auth_employee) }
+
   describe "GET /api/v1/countries" do
     it "returns all countries" do
       countries = [ create(:country), create(:country) ]
 
-      get "/api/v1/countries"
+      get "/api/v1/countries", headers: auth_headers
 
       expect(response).to have_http_status(:ok)
-      expect(JSON.parse(response.body).dig("data").pluck("id")).to match_array(countries.map(&:id))
+      expect(JSON.parse(response.body).dig("data").pluck("id")).to match_array(countries.map(&:id) + [auth_employee.country_id])
     end
   end
 
   describe "POST /api/v1/countries" do
     it "creates a country and returns its record" do
       country = build(:country)
-      post "/api/v1/countries", params: { country: { name: country.name } }, as: :json
+      post "/api/v1/countries", params: { country: { name: country.name } }, as: :json, headers: auth_headers
 
       expect(response).to have_http_status(:created)
       body = JSON.parse(response.body)
@@ -27,7 +30,7 @@ RSpec.describe "Api::V1::Countries", type: :request do
       country = build(:country, name: "")
 
       expect {
-        post "/api/v1/countries", params: { country: { name: country.name } }, as: :json
+        post "/api/v1/countries", params: { country: { name: country.name } }, as: :json, headers: auth_headers
       }.not_to change(Country, :count)
 
       expect(response).to have_http_status(:unprocessable_content)
@@ -38,7 +41,7 @@ RSpec.describe "Api::V1::Countries", type: :request do
       country = create(:country)
 
       expect {
-        post "/api/v1/countries", params: { country: { name: country.name } }, as: :json
+        post "/api/v1/countries", params: { country: { name: country.name } }, as: :json, headers: auth_headers
       }.not_to change(Country, :count)
 
       expect(response).to have_http_status(:unprocessable_content)
@@ -51,7 +54,7 @@ RSpec.describe "Api::V1::Countries", type: :request do
 
     it "updates a country and returns its record" do
       updated_country = build(:country)
-      patch "/api/v1/countries/#{country.id}", params: { country: { name: updated_country.name } }, as: :json
+      patch "/api/v1/countries/#{country.id}", params: { country: { name: updated_country.name } }, as: :json, headers: auth_headers
 
       expect(response).to have_http_status(:ok)
       body = JSON.parse(response.body)
@@ -64,7 +67,7 @@ RSpec.describe "Api::V1::Countries", type: :request do
     it "rejects a blank name without changing the country" do
       original_name = country.name
       invalid_country = build(:country, name: "")
-      patch "/api/v1/countries/#{country.id}", params: { country: { name: invalid_country.name } }, as: :json
+      patch "/api/v1/countries/#{country.id}", params: { country: { name: invalid_country.name } }, as: :json, headers: auth_headers
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(JSON.parse(response.body).dig("message")).to include("Name can't be blank")
@@ -75,7 +78,7 @@ RSpec.describe "Api::V1::Countries", type: :request do
       original_name = country.name
       existing_country = create(:country)
 
-      patch "/api/v1/countries/#{country.id}", params: { country: { name: existing_country.name } }, as: :json
+      patch "/api/v1/countries/#{country.id}", params: { country: { name: existing_country.name } }, as: :json, headers: auth_headers
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(JSON.parse(response.body).dig("message")).to include("Name has already been taken")

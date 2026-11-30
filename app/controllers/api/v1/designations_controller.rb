@@ -26,6 +26,6 @@ class Api::V1::DesignationsController < Api::V1::BaseController
   private
 
   def designation_params
-    params.require(:designation).permit(:title)
+    params.require(:designation).permit(:title, :department_id)
   end
 end
