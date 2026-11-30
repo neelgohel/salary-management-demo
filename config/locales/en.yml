@@ -29,3 +29,14 @@
 
 en:
   hello: "Hello world"
+  api:
+    v1:
+      departments:
+        created: "Department created successfully"
+        updated: "Department updated successfully"
+      countries:
+        created: "Country created successfully"
+        updated: "Country updated successfully"
+      designations:
+        created: "Designation created successfully"
+        updated: "Designation updated successfully"
