@@ -17,8 +17,11 @@ RSpec.describe "Api::V1::Designations", type: :request do
 
   describe "POST /api/v1/designations" do
     it "creates a designation and returns its record" do
-      designation = build(:designation)
-      post "/api/v1/designations", params: { designation: { title: designation.title } }, as: :json, headers: auth_headers
+      designation = build(:designation, department: create(:department))
+      post "/api/v1/designations",
+           params: { designation: { title: designation.title, department_id: designation.department_id } },
+           as: :json,
+           headers: auth_headers
 
       expect(response).to have_http_status(:created)
       body = JSON.parse(response.body)
