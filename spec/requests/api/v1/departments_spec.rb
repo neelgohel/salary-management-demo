@@ -1,21 +1,25 @@
 require 'rails_helper'
 
 RSpec.describe "Api::V1::Departments", type: :request do
+  let!(:auth_employee) { create(:employee) }
+  let(:auth_headers) { jwt_headers_for(auth_employee) }
+
   describe "GET /api/v1/departments" do
     it "returns all departments" do
       departments = [ create(:department), create(:department) ]
 
-      get "/api/v1/departments"
+      get "/api/v1/departments", headers: auth_headers
 
       expect(response).to have_http_status(:ok)
-      expect(JSON.parse(response.body).dig("data").pluck("id")).to match_array(departments.map(&:id))
+      expected_ids = departments.map(&:id) + [auth_employee.department_id, auth_employee.current_designation.department_id]
+      expect(JSON.parse(response.body).dig("data").pluck("id")).to match_array(expected_ids.uniq)
     end
   end
 
   describe "POST /api/v1/departments" do
     it "creates a department and returns its record" do
       department = build(:department)
-      post "/api/v1/departments", params: { department: { name: department.name } }, as: :json
+      post "/api/v1/departments", params: { department: { name: department.name } }, as: :json, headers: auth_headers
 
       expect(response).to have_http_status(:created)
       body = JSON.parse(response.body)
@@ -27,7 +31,7 @@ RSpec.describe "Api::V1::Departments", type: :request do
       department = build(:department, name: "")
 
       expect {
-        post "/api/v1/departments", params: { department: { name: department.name } }, as: :json
+        post "/api/v1/departments", params: { department: { name: department.name } }, as: :json, headers: auth_headers
       }.not_to change(Department, :count)
 
       expect(response).to have_http_status(:unprocessable_content)
@@ -38,7 +42,7 @@ RSpec.describe "Api::V1::Departments", type: :request do
       department = create(:department)
 
       expect {
-        post "/api/v1/departments", params: { department: { name: department.name } }, as: :json
+        post "/api/v1/departments", params: { department: { name: department.name } }, as: :json, headers: auth_headers
       }.not_to change(Department, :count)
 
       expect(response).to have_http_status(:unprocessable_content)
@@ -51,7 +55,7 @@ RSpec.describe "Api::V1::Departments", type: :request do
 
     it "updates a department and returns its record" do
       updated_department = build(:department)
-      patch "/api/v1/departments/#{department.id}", params: { department: { name: updated_department.name } }, as: :json
+      patch "/api/v1/departments/#{department.id}", params: { department: { name: updated_department.name } }, as: :json, headers: auth_headers
 
       expect(response).to have_http_status(:ok)
       body = JSON.parse(response.body)
@@ -64,7 +68,7 @@ RSpec.describe "Api::V1::Departments", type: :request do
     it "rejects a blank name without changing the department" do
       original_name = department.name
       invalid_department = build(:department, name: "")
-      patch "/api/v1/departments/#{department.id}", params: { department: { name: invalid_department.name } }, as: :json
+      patch "/api/v1/departments/#{department.id}", params: { department: { name: invalid_department.name } }, as: :json, headers: auth_headers
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(JSON.parse(response.body).dig("message")).to include("Name can't be blank")
@@ -75,7 +79,7 @@ RSpec.describe "Api::V1::Departments", type: :request do
       original_name = department.name
       existing_department = create(:department)
 
-      patch "/api/v1/departments/#{department.id}", params: { department: { name: existing_department.name } }, as: :json
+      patch "/api/v1/departments/#{department.id}", params: { department: { name: existing_department.name } }, as: :json, headers: auth_headers
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(JSON.parse(response.body).dig("message")).to include("Name has already been taken")

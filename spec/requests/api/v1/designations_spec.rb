@@ -1,21 +1,24 @@
 require 'rails_helper'
 
 RSpec.describe "Api::V1::Designations", type: :request do
+  let!(:auth_employee) { create(:employee) }
+  let(:auth_headers) { jwt_headers_for(auth_employee) }
+
   describe "GET /api/v1/designations" do
     it "returns all designations" do
       designations = [ create(:designation), create(:designation) ]
 
-      get "/api/v1/designations"
+      get "/api/v1/designations", headers: auth_headers
 
       expect(response).to have_http_status(:ok)
-      expect(JSON.parse(response.body).dig("data").pluck("id")).to match_array(designations.map(&:id))
+      expect(JSON.parse(response.body).dig("data").pluck("id")).to match_array(designations.map(&:id) + [auth_employee.current_designation_id])
     end
   end
 
   describe "POST /api/v1/designations" do
     it "creates a designation and returns its record" do
       designation = build(:designation)
-      post "/api/v1/designations", params: { designation: { title: designation.title } }, as: :json
+      post "/api/v1/designations", params: { designation: { title: designation.title } }, as: :json, headers: auth_headers
 
       expect(response).to have_http_status(:created)
       body = JSON.parse(response.body)
@@ -27,7 +30,7 @@ RSpec.describe "Api::V1::Designations", type: :request do
       designation = build(:designation, title: "")
 
       expect {
-        post "/api/v1/designations", params: { designation: { title: designation.title } }, as: :json
+        post "/api/v1/designations", params: { designation: { title: designation.title } }, as: :json, headers: auth_headers
       }.not_to change(Designation, :count)
 
       expect(response).to have_http_status(:unprocessable_content)
@@ -38,7 +41,7 @@ RSpec.describe "Api::V1::Designations", type: :request do
       designation = create(:designation)
 
       expect {
-        post "/api/v1/designations", params: { designation: { title: designation.title } }, as: :json
+        post "/api/v1/designations", params: { designation: { title: designation.title } }, as: :json, headers: auth_headers
       }.not_to change(Designation, :count)
 
       expect(response).to have_http_status(:unprocessable_content)
@@ -51,7 +54,7 @@ RSpec.describe "Api::V1::Designations", type: :request do
 
     it "updates a designation and returns its record" do
       updated_designation = build(:designation)
-      patch "/api/v1/designations/#{designation.id}", params: { designation: { title: updated_designation.title } }, as: :json
+      patch "/api/v1/designations/#{designation.id}", params: { designation: { title: updated_designation.title } }, as: :json, headers: auth_headers
 
       expect(response).to have_http_status(:ok)
       body = JSON.parse(response.body)
@@ -64,7 +67,7 @@ RSpec.describe "Api::V1::Designations", type: :request do
     it "rejects a blank title without changing the designation" do
       original_title = designation.title
       invalid_designation = build(:designation, title: "")
-      patch "/api/v1/designations/#{designation.id}", params: { designation: { title: invalid_designation.title } }, as: :json
+      patch "/api/v1/designations/#{designation.id}", params: { designation: { title: invalid_designation.title } }, as: :json, headers: auth_headers
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(JSON.parse(response.body).dig("message")).to include("Title can't be blank")
@@ -75,7 +78,7 @@ RSpec.describe "Api::V1::Designations", type: :request do
       original_title = designation.title
       existing_designation = create(:designation)
 
-      patch "/api/v1/designations/#{designation.id}", params: { designation: { title: existing_designation.title } }, as: :json
+      patch "/api/v1/designations/#{designation.id}", params: { designation: { title: existing_designation.title } }, as: :json, headers: auth_headers
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(JSON.parse(response.body).dig("message")).to include("Title has already been taken")
