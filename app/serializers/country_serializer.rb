@@ -1,0 +1,3 @@
+class CountrySerializer < ApplicationSerializer
+  attributes %i[id name created_at updated_at].freeze
+end
