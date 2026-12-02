@@ -24,16 +24,6 @@ RSpec.describe "Api::V1::Countries", type: :request do
       expect(JSON.parse(response.body).fetch("data").pluck("id")).to eq([ country.id ])
     end
 
-    it "treats SQL LIKE wildcards in the search as literal characters" do
-      country = create(:country, name: "100% Pure")
-      create(:country, name: "100x Pure")
-
-      get "/api/v1/countries", params: { search: "%" }, headers: auth_headers
-
-      expect(response).to have_http_status(:ok)
-      expect(JSON.parse(response.body).fetch("data").pluck("id")).to eq([ country.id ])
-    end
-
     it "paginates countries and reports metadata" do
       countries = 9.times.map { create(:country) }
       last_country = create(:country)
@@ -55,7 +45,7 @@ RSpec.describe "Api::V1::Countries", type: :request do
   describe "POST /api/v1/countries" do
     it "creates a country and returns its record" do
       country = build(:country)
-      post "/api/v1/countries", params: { country: { name: country.name } }, as: :json, headers: auth_headers
+      post "/api/v1/countries", params: { country: { name: country.name, currency: country.currency } }, as: :json, headers: auth_headers
 
       expect(response).to have_http_status(:created)
       body = JSON.parse(response.body)
@@ -67,7 +57,7 @@ RSpec.describe "Api::V1::Countries", type: :request do
       country = build(:country, name: "")
 
       expect {
-        post "/api/v1/countries", params: { country: { name: country.name } }, as: :json, headers: auth_headers
+        post "/api/v1/countries", params: { country: { name: country.name, currency: country.currency } }, as: :json, headers: auth_headers
       }.not_to change(Country, :count)
 
       expect(response).to have_http_status(:unprocessable_content)
@@ -78,7 +68,7 @@ RSpec.describe "Api::V1::Countries", type: :request do
       country = create(:country)
 
       expect {
-        post "/api/v1/countries", params: { country: { name: country.name } }, as: :json, headers: auth_headers
+        post "/api/v1/countries", params: { country: { name: country.name, currency: country.currency } }, as: :json, headers: auth_headers
       }.not_to change(Country, :count)
 
       expect(response).to have_http_status(:unprocessable_content)

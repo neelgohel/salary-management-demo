@@ -47,6 +47,6 @@ class Api::V1::CountriesController < Api::V1::BaseController
   end
 
   def country_params
-    params.require(:country).permit(:name)
+    params.require(:country).permit(:name, :currency)
   end
 end

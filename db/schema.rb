@@ -10,12 +10,13 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_025431) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_111724) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
   create_table "countries", force: :cascade do |t|
     t.string "name", null: false
+    t.string "currency", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["name"], name: "index_countries_on_name", unique: true
@@ -58,6 +59,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_025431) do
     t.index ["invitable_type", "invite_key_digest"], name: "index_devise_invitations_on_type_and_invite_key"
     t.index ["invitation_token"], name: "index_devise_invitations_on_invitation_token", unique: true
     t.index ["invited_by_type", "invited_by_id"], name: "index_devise_invitations_on_invited_by"
+  end
+
+  create_table "employee_ctcs", force: :cascade do |t|
+    t.bigint "employee_id", null: false
+    t.bigint "designation_id", null: false
+    t.float "ctc", null: false
+    t.boolean "is_current", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["designation_id"], name: "index_employee_ctcs_on_designation_id"
+    t.index ["employee_id"], name: "index_employee_ctcs_on_employee_id"
   end
 
   create_table "employee_designations", force: :cascade do |t|
@@ -111,8 +123,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_025431) do
     t.index ["jti"], name: "index_jwt_denylist_on_jti", unique: true
   end
 
+  create_table "pay_components", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "calculation_type", null: false
+    t.float "value", null: false
+    t.bigint "country_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["country_id"], name: "index_pay_components_on_country_id"
+  end
+
+  create_table "pay_deductions", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "calculation_type", null: false
+    t.float "value", null: false
+    t.bigint "country_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["country_id"], name: "index_pay_deductions_on_country_id"
+  end
+
   add_foreign_key "designations", "departments"
+  add_foreign_key "employee_ctcs", "designations"
+  add_foreign_key "employee_ctcs", "employees"
   add_foreign_key "employee_designations", "designations"
   add_foreign_key "employee_designations", "employees"
   add_foreign_key "employees", "designations", column: "current_designation_id"
+  add_foreign_key "pay_components", "countries"
+  add_foreign_key "pay_deductions", "countries"
 end
