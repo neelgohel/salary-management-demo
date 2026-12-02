@@ -8,7 +8,13 @@ namespace :employees do
     mobile_prefix = batch_id[0, 12].to_i(16)
 
     department_names = %w[Engineering Human\ Resources Finance Sales Operations]
-    country_names = [ "India", "United States", "Canada", "United Kingdom", "Australia" ]
+    country_data = [
+      { name: "India", currency: "₹" },
+      { name: "United States", currency: "$" },
+      { name: "United Kingdom", currency: "£" },
+      { name: "Canada", currency: "C$" },
+      { name: "Australia", currency: "A$" }
+    ]
     designation_titles = [
       "Analyst",
       "Associate",
@@ -30,11 +36,11 @@ namespace :employees do
 
       department
     end
-    countries = country_names.map do |name|
-      country = Country.find_or_create_by(name: name)
-      raise ActiveRecord::RecordInvalid, country unless country.persisted?
+    countries = country_data.map do |country|
+      country_record = Country.find_or_create_by(name: country[:name], currency: country[:currency])
+      raise ActiveRecord::RecordInvalid, country_record unless country_record.persisted?
 
-      country
+      country_record
     end
 
     designations_by_department = departments.index_with do |department|
