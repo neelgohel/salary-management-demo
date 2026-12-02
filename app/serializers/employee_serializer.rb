@@ -6,4 +6,8 @@ class EmployeeSerializer < ApplicationSerializer
   belongs_to :department, serializer: DepartmentSerializer
   belongs_to :country, serializer: CountrySerializer
   belongs_to :current_designation, serializer: DesignationSerializer
+
+  attribute :full_name do |object|
+    "#{object.object.first_name} #{object.object.last_name}"
+  end
 end

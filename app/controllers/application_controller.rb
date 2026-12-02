@@ -1,8 +1,10 @@
 class ApplicationController < ActionController::API
-  def render_success(data, message = nil, status = :ok)
+  def render_success(data, message = nil, status = :ok, meta: nil)
     serializer_option = data.is_a?(ActiveRecord::Relation) ? :each_serializer : :serializer
     serialized_data = ActiveModelSerializers::SerializableResource.new(data, serializer_option => serializer_for(data)).as_json
-    render json: { message: message, data: serialized_data }, status: status
+    response = { message: message, data: serialized_data }
+    response[:meta] = meta unless meta.nil?
+    render json: response, status: status
   end
 
   def render_error(message, status = :unprocessable_entity)

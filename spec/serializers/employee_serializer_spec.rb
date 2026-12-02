@@ -14,7 +14,8 @@ RSpec.describe EmployeeSerializer do
       personal_email: employee.personal_email,
       department_id: employee.department_id,
       country_id: employee.country_id,
-      current_designation_id: employee.current_designation_id
+      current_designation_id: employee.current_designation_id,
+      full_name: "#{employee.first_name} #{employee.last_name}"
     )
     expect(serialized[:department]).to include(id: employee.department.id, name: employee.department.name)
     expect(serialized[:country]).to include(id: employee.country.id, name: employee.country.name)
