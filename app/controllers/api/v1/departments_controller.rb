@@ -1,6 +1,7 @@
 class Api::V1::DepartmentsController < Api::V1::BaseController
   def index
-    render_success(Department.all)
+    departments = department_scope.order(:id).page(params[:page]).per(10)
+    render_success(departments, meta: pagination_meta(departments))
   end
 
   def create
@@ -24,6 +25,26 @@ class Api::V1::DepartmentsController < Api::V1::BaseController
   end
 
   private
+
+  def department_scope
+    scope = Department.all
+
+    if params[:search].present?
+      search = "%#{Department.sanitize_sql_like(params[:search].to_s)}%"
+      scope = scope.where("name ILIKE :search", search: search)
+    end
+
+    scope
+  end
+
+  def pagination_meta(departments)
+    {
+      current_page: departments.current_page,
+      total_pages: departments.total_pages,
+      total_count: departments.total_count,
+      per_page: departments.limit_value
+    }
+  end
 
   def department_params
     params.require(:department).permit(:name)

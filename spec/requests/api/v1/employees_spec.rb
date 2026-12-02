@@ -14,6 +14,108 @@ RSpec.describe "Api::V1::Employees", type: :request do
       data = JSON.parse(response.body).fetch("data")
       expect(data.pluck("id")).to match_array([ auth_employee.id, employee.id ])
       expect(data.first.keys).not_to include("encrypted_password", "reset_password_token", "unlock_token")
+      expect(JSON.parse(response.body).fetch("meta")).to include(
+        "current_page" => 1,
+        "total_pages" => 1,
+        "total_count" => 2,
+        "per_page" => 10
+      )
+    end
+
+    it "loads serialized associations without issuing per-employee queries" do
+      department = create(:department)
+      country = create(:country)
+      designation = create(:designation, department: department)
+      3.times do
+        create(
+          :employee,
+          department: department,
+          country: country,
+          current_designation: designation
+        )
+      end
+
+      sql_queries = []
+      subscriber = lambda do |_name, _start, _finish, _id, payload|
+        sql_queries << payload[:sql] unless payload[:name] == "SCHEMA"
+      end
+
+      ActiveSupport::Notifications.subscribed(subscriber, "sql.active_record") do
+        get "/api/v1/employees", headers: auth_headers
+      end
+
+      association_queries = sql_queries.select do |sql|
+        sql.match?(/FROM "?((departments)|(countries)|(designations))"?/i)
+      end
+
+      expect(response).to have_http_status(:ok)
+      expect(association_queries.size).to be <= 4
+    end
+
+    it "searches first name, last name, and email case-insensitively" do
+      first_name_match = create(:employee, first_name: "Alicia")
+      last_name_match = create(:employee, last_name: "Smithson")
+      email_match = create(:employee, email: "partial-match@example.com")
+
+      {
+        "lic" => first_name_match,
+        "mith" => last_name_match,
+        "MATCH@EXAMPLE" => email_match
+      }.each do |search, employee|
+        get "/api/v1/employees", params: { search: search }, headers: auth_headers
+
+        expect(response).to have_http_status(:ok)
+        expect(JSON.parse(response.body).fetch("data").pluck("id")).to eq([ employee.id ])
+      end
+    end
+
+    it "filters by department, country, and current designation IDs" do
+      department = create(:department)
+      country = create(:country)
+      designation = create(:designation)
+      matching_employee = create(
+        :employee,
+        department: department,
+        country: country,
+        current_designation: designation
+      )
+      create(:employee, department: department)
+      create(:employee, country: country)
+      create(:employee, current_designation: designation)
+
+      get "/api/v1/employees",
+          params: {
+            search: "orga",
+            department_id: department.id,
+            country_id: country.id,
+            current_designation_id: designation.id
+          },
+          headers: auth_headers
+
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body).fetch("data").pluck("id")).to eq([ matching_employee.id ])
+    end
+
+    it "paginates results and reports pagination metadata" do
+      9.times { create(:employee) }
+      second_page_employee = create(:employee)
+
+      get "/api/v1/employees", params: { page: 1, per_page: 2 }, headers: auth_headers
+
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body).fetch("data").size).to eq(10)
+
+      get "/api/v1/employees", params: { page: 2, per_page: 2 }, headers: auth_headers
+
+      expect(response).to have_http_status(:ok)
+      body = JSON.parse(response.body)
+      expect(body.fetch("data").pluck("id")).to eq([ second_page_employee.id ])
+      expect(body.fetch("meta")).to eq(
+        "current_page" => 2,
+        "total_pages" => 2,
+        "total_count" => 11,
+        "per_page" => 10
+      )
     end
   end
 end

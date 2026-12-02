@@ -14,6 +14,33 @@ RSpec.describe "Api::V1::Departments", type: :request do
       expected_ids = departments.map(&:id) + [auth_employee.department_id, auth_employee.current_designation.department_id]
       expect(JSON.parse(response.body).dig("data").pluck("id")).to match_array(expected_ids.uniq)
     end
+
+    it "searches department names case-insensitively" do
+      department = create(:department, name: "People Operations")
+      create(:department, name: "Finance")
+
+      get "/api/v1/departments", params: { search: "OPER" }, headers: auth_headers
+
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body).fetch("data").pluck("id")).to eq([ department.id ])
+    end
+
+    it "paginates departments and reports metadata" do
+      departments = 8.times.map { create(:department) }
+      last_department = create(:department)
+
+      get "/api/v1/departments", params: { page: 2, per_page: 2 }, headers: auth_headers
+
+      expect(response).to have_http_status(:ok)
+      body = JSON.parse(response.body)
+      expect(body.fetch("data").pluck("id")).to eq([ last_department.id ])
+      expect(body.fetch("meta")).to eq(
+        "current_page" => 2,
+        "total_pages" => 2,
+        "total_count" => departments.size + 1 + 2,
+        "per_page" => 10
+      )
+    end
   end
 
   describe "POST /api/v1/departments" do

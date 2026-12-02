@@ -5,8 +5,10 @@ class Employee < ApplicationRecord
   belongs_to :department
   belongs_to :current_designation, class_name: 'Designation'
   belongs_to :country
+  has_many :employee_designations, dependent: :destroy
+  has_many :employee_ctcs
 
-  devise :database_authenticatable,
+  devise :invitable, :database_authenticatable,
          :recoverable, :rememberable, :validatable,
          :jwt_authenticatable, jwt_revocation_strategy: JwtDenylist
 

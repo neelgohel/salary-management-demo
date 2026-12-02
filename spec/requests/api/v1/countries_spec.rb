@@ -13,6 +13,43 @@ RSpec.describe "Api::V1::Countries", type: :request do
       expect(response).to have_http_status(:ok)
       expect(JSON.parse(response.body).dig("data").pluck("id")).to match_array(countries.map(&:id) + [auth_employee.country_id])
     end
+
+    it "searches country names case-insensitively" do
+      country = create(:country, name: "New Zealand")
+      create(:country, name: "Canada")
+
+      get "/api/v1/countries", params: { search: "ZEAL" }, headers: auth_headers
+
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body).fetch("data").pluck("id")).to eq([ country.id ])
+    end
+
+    it "treats SQL LIKE wildcards in the search as literal characters" do
+      country = create(:country, name: "100% Pure")
+      create(:country, name: "100x Pure")
+
+      get "/api/v1/countries", params: { search: "%" }, headers: auth_headers
+
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body).fetch("data").pluck("id")).to eq([ country.id ])
+    end
+
+    it "paginates countries and reports metadata" do
+      countries = 9.times.map { create(:country) }
+      last_country = create(:country)
+
+      get "/api/v1/countries", params: { page: 2, per_page: 2 }, headers: auth_headers
+
+      expect(response).to have_http_status(:ok)
+      body = JSON.parse(response.body)
+      expect(body.fetch("data").pluck("id")).to eq([ last_country.id ])
+      expect(body.fetch("meta")).to eq(
+        "current_page" => 2,
+        "total_pages" => 2,
+        "total_count" => countries.size + 1 + 1,
+        "per_page" => 10
+      )
+    end
   end
 
   describe "POST /api/v1/countries" do

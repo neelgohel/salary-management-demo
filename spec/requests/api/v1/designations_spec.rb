@@ -13,6 +13,38 @@ RSpec.describe "Api::V1::Designations", type: :request do
       expect(response).to have_http_status(:ok)
       expect(JSON.parse(response.body).dig("data").pluck("id")).to match_array(designations.map(&:id) + [auth_employee.current_designation_id])
     end
+
+    it "searches designation titles and filters by department" do
+      department = create(:department)
+      other_department = create(:department)
+      matching_designation = create(:designation, title: "Principal Architect", department: department)
+      create(:designation, title: "Principal Software Architect", department: other_department)
+      create(:designation, title: "Engineering Manager", department: department)
+
+      get "/api/v1/designations",
+          params: { search: "ARCH", department_id: department.id },
+          headers: auth_headers
+
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body).fetch("data").pluck("id")).to eq([ matching_designation.id ])
+    end
+
+    it "paginates designations and reports metadata" do
+      designations = 9.times.map { create(:designation) }
+      last_designation = create(:designation)
+
+      get "/api/v1/designations", params: { page: 2, per_page: 2 }, headers: auth_headers
+
+      expect(response).to have_http_status(:ok)
+      body = JSON.parse(response.body)
+      expect(body.fetch("data").pluck("id")).to eq([ last_designation.id ])
+      expect(body.fetch("meta")).to eq(
+        "current_page" => 2,
+        "total_pages" => 2,
+        "total_count" => designations.size + 1 + 1,
+        "per_page" => 10
+      )
+    end
   end
 
   describe "POST /api/v1/designations" do
