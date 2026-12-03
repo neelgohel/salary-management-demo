@@ -51,7 +51,7 @@ class PayslipBreakupService
   end
 
   def monthly_ctc_pay
-    employee_ctc.ctc / 12
+    employee_designation.ctc / 12
   end
 
   def employee
@@ -62,8 +62,8 @@ class PayslipBreakupService
     @country ||= employee.country
   end
 
-  def employee_ctc
-    @employee_ctc ||= employee.employee_ctcs.find_by(is_current: true)
+  def employee_designation
+    @employee_designation ||= employee.employee_designations.find_by(is_current: true)
   end
 
   def pay_components

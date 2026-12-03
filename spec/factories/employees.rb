@@ -1,8 +1,6 @@
 FactoryBot.define do
   factory :employee do
-    department
     country
-    current_designation { association(:designation) }
     sequence(:email) { |n| "employee#{n}@example.com" }
     password { "password" }
     first_name { "Alex" }

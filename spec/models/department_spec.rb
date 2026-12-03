@@ -16,4 +16,16 @@ RSpec.describe Department, type: :model do
       expect(build(:department)).to be_valid
     end
   end
+
+  describe "associations" do
+    it "returns employees through its designations" do
+      department = create(:department)
+      designation = create(:designation, department: department)
+      employee = create(:employee)
+      create(:employee_designation, employee: employee, designation: designation)
+
+      expect(department.designations).to contain_exactly(designation)
+      expect(department.employees).to contain_exactly(employee)
+    end
+  end
 end

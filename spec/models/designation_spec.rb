@@ -16,4 +16,15 @@ RSpec.describe Designation, type: :model do
       expect(build(:designation)).to be_valid
     end
   end
+
+  describe "associations" do
+    it "returns employees assigned to the designation" do
+      designation = create(:designation)
+      employee = create(:employee)
+      create(:employee_designation, employee: employee, designation: designation)
+
+      expect(designation.employee_designations.map(&:employee)).to contain_exactly(employee)
+      expect(designation.employees).to contain_exactly(employee)
+    end
+  end
 end

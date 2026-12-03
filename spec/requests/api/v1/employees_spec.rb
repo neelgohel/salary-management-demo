@@ -29,9 +29,7 @@ RSpec.describe "Api::V1::Employees", type: :request do
       3.times do
         create(
           :employee,
-          department: department,
           country: country,
-          current_designation: designation
         )
       end
 
@@ -69,26 +67,42 @@ RSpec.describe "Api::V1::Employees", type: :request do
       end
     end
 
-    it "filters by department, country, and current designation IDs" do
+    it "filters by country and current designation IDs" do
       department = create(:department)
       country = create(:country)
-      designation = create(:designation)
+      designation = create(:designation, department: department)
       matching_employee = create(
         :employee,
-        department: department,
-        country: country,
-        current_designation: designation
+        country: country
       )
-      create(:employee, department: department)
-      create(:employee, country: country)
-      create(:employee, current_designation: designation)
+      create(
+        :employee_designation,
+        employee: matching_employee,
+        designation: designation,
+        is_current: true
+      )
+
+      other_designation_employee = create(:employee, country: country)
+      create(
+        :employee_designation,
+        employee: other_designation_employee,
+        designation: create(:designation),
+        is_current: true
+      )
+
+      other_country_employee = create(:employee, country: create(:country))
+      create(
+        :employee_designation,
+        employee: other_country_employee,
+        designation: designation,
+        is_current: true
+      )
 
       get "/api/v1/employees",
           params: {
             search: "orga",
-            department_id: department.id,
             country_id: country.id,
-            current_designation_id: designation.id
+            designation_id: designation.id
           },
           headers: auth_headers
 

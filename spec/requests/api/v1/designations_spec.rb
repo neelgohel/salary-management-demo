@@ -6,12 +6,19 @@ RSpec.describe "Api::V1::Designations", type: :request do
 
   describe "GET /api/v1/designations" do
     it "returns all designations" do
+      current_designation = create(:designation)
+      create(
+        :employee_designation,
+        employee: auth_employee,
+        designation: current_designation,
+        is_current: true
+      )
       designations = [ create(:designation), create(:designation) ]
 
       get "/api/v1/designations", headers: auth_headers
 
       expect(response).to have_http_status(:ok)
-      expect(JSON.parse(response.body).dig("data").pluck("id")).to match_array(designations.map(&:id) + [auth_employee.current_designation_id])
+      expect(JSON.parse(response.body).dig("data").pluck("id")).to match_array(designations.map(&:id) + [current_designation.id])
     end
 
     it "searches designation titles and filters by department" do
@@ -30,10 +37,10 @@ RSpec.describe "Api::V1::Designations", type: :request do
     end
 
     it "paginates designations and reports metadata" do
-      designations = 9.times.map { create(:designation) }
+      designations = 10.times.map { create(:designation) }
       last_designation = create(:designation)
 
-      get "/api/v1/designations", params: { page: 2, per_page: 2 }, headers: auth_headers
+      get "/api/v1/designations", params: { page: 2 }, headers: auth_headers
 
       expect(response).to have_http_status(:ok)
       body = JSON.parse(response.body)
@@ -41,7 +48,7 @@ RSpec.describe "Api::V1::Designations", type: :request do
       expect(body.fetch("meta")).to eq(
         "current_page" => 2,
         "total_pages" => 2,
-        "total_count" => designations.size + 1 + 1,
+        "total_count" => designations.size + 1,
         "per_page" => 10
       )
     end

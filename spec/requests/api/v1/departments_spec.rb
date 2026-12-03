@@ -6,13 +6,20 @@ RSpec.describe "Api::V1::Departments", type: :request do
 
   describe "GET /api/v1/departments" do
     it "returns all departments" do
+      current_designation = create(:designation)
+      create(
+        :employee_designation,
+        employee: auth_employee,
+        designation: current_designation,
+        is_current: true
+      )
       departments = [ create(:department), create(:department) ]
 
       get "/api/v1/departments", headers: auth_headers
 
       expect(response).to have_http_status(:ok)
-      expected_ids = departments.map(&:id) + [auth_employee.department_id, auth_employee.current_designation.department_id]
-      expect(JSON.parse(response.body).dig("data").pluck("id")).to match_array(expected_ids.uniq)
+      expected_ids = departments.map(&:id) + [current_designation.department_id]
+      expect(JSON.parse(response.body).dig("data").pluck("id")).to match_array(expected_ids)
     end
 
     it "searches department names case-insensitively" do
@@ -26,10 +33,10 @@ RSpec.describe "Api::V1::Departments", type: :request do
     end
 
     it "paginates departments and reports metadata" do
-      departments = 8.times.map { create(:department) }
+      departments = 10.times.map { create(:department) }
       last_department = create(:department)
 
-      get "/api/v1/departments", params: { page: 2, per_page: 2 }, headers: auth_headers
+      get "/api/v1/departments", params: { page: 2 }, headers: auth_headers
 
       expect(response).to have_http_status(:ok)
       body = JSON.parse(response.body)
@@ -37,7 +44,7 @@ RSpec.describe "Api::V1::Departments", type: :request do
       expect(body.fetch("meta")).to eq(
         "current_page" => 2,
         "total_pages" => 2,
-        "total_count" => departments.size + 1 + 2,
+        "total_count" => departments.size + 1,
         "per_page" => 10
       )
     end

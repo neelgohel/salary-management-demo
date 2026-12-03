@@ -36,9 +36,7 @@ class DeviseCreateEmployees < ActiveRecord::Migration[8.1]
       t.string :first_name, null: false
       t.string :last_name, null: false
       t.string :personal_email, null: false
-      t.references :department
       t.references :country
-      t.references :current_designation, index: true, foreign_key: {to_table: :designations} 
       t.date :date_of_joining, null: false
       t.date :date_of_exit
       t.integer :status, null: false

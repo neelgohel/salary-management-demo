@@ -10,15 +10,16 @@ RSpec.describe PayslipBreakupService do
   let(:month) { 4 }
   let(:year) { 2024 }
   let(:lop_days) { 2 }
-  let(:employee) { instance_double(Employee, country: country, employee_ctcs: employee_ctcs) }
+  let(:employee) { instance_double(Employee, country: country, employee_designations: employee_designations) }
   let(:country) { instance_double(Country, pay_components: [ pay_component ], pay_deductions: [ pay_deduction ]) }
-  let(:employee_ctcs) { double(find_by: employee_ctc) }
-  let(:employee_ctc) { instance_double(EmployeeCtc, ctc: 120_000) }
+  let(:employee_designations) { double(find_by: employee_designation) }
+  let(:employee_designation) { instance_double(EmployeeDesignation, ctc: 120_000) }
   let(:pay_component) { instance_double(PayComponent, name: 'Base Pay', calculate_amount: 4_000) }
   let(:pay_deduction) { instance_double(PayDeduction, name: 'Tax', calculate_amount: 1_000) }
 
   before do
     allow(Employee).to receive(:find).with(employee_id).and_return(employee)
+    expect(employee_designations).to receive(:find_by).with(is_current: true).and_return(employee_designation)
   end
 
   describe '#run' do

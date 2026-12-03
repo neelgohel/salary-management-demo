@@ -8,16 +8,18 @@ emp.assign_attributes(
   first_name: 'John',
   last_name: 'Doe',
   personal_email: 'admin-pe@example.com',
-  department_id: hr_department.id,
   country_id: country.id,
-  current_designation_id: designation.id,
   date_of_joining: 1.year.ago,
   status: 0,
   mobile: '1234567890'
 )
 emp.save!
-if emp.valid? && designation.valid? 
-  EmployeeDesignation.find_or_create_by(employee: emp, designation: designation, from_date: emp.date_of_joining)
+if emp.valid? && designation.valid?
+  EmployeeDesignation.find_or_create_by(
+    employee: emp, designation: designation,
+    from_date: emp.date_of_joining,
+    is_current: true, ctc: (10_00_000..25_00_000).to_a.sample
+  )
 end
 
 
