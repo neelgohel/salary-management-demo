@@ -61,20 +61,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_111724) do
     t.index ["invited_by_type", "invited_by_id"], name: "index_devise_invitations_on_invited_by"
   end
 
-  create_table "employee_ctcs", force: :cascade do |t|
+  create_table "employee_designations", force: :cascade do |t|
     t.bigint "employee_id", null: false
     t.bigint "designation_id", null: false
     t.float "ctc", null: false
     t.boolean "is_current", default: false, null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["designation_id"], name: "index_employee_ctcs_on_designation_id"
-    t.index ["employee_id"], name: "index_employee_ctcs_on_employee_id"
-  end
-
-  create_table "employee_designations", force: :cascade do |t|
-    t.bigint "employee_id", null: false
-    t.bigint "designation_id", null: false
     t.date "from_date"
     t.date "to_date"
     t.datetime "created_at", null: false
@@ -97,9 +88,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_111724) do
     t.string "first_name", null: false
     t.string "last_name", null: false
     t.string "personal_email", null: false
-    t.bigint "department_id"
     t.bigint "country_id"
-    t.bigint "current_designation_id"
     t.date "date_of_joining", null: false
     t.date "date_of_exit"
     t.integer "status", null: false
@@ -107,8 +96,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_111724) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["country_id"], name: "index_employees_on_country_id"
-    t.index ["current_designation_id"], name: "index_employees_on_current_designation_id"
-    t.index ["department_id"], name: "index_employees_on_department_id"
     t.index ["email"], name: "index_employees_on_email", unique: true
     t.index ["employee_code"], name: "index_employees_on_employee_code", unique: true
     t.index ["mobile"], name: "index_employees_on_mobile", unique: true
@@ -144,11 +131,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_111724) do
   end
 
   add_foreign_key "designations", "departments"
-  add_foreign_key "employee_ctcs", "designations"
-  add_foreign_key "employee_ctcs", "employees"
   add_foreign_key "employee_designations", "designations"
   add_foreign_key "employee_designations", "employees"
-  add_foreign_key "employees", "designations", column: "current_designation_id"
   add_foreign_key "pay_components", "countries"
   add_foreign_key "pay_deductions", "countries"
 end

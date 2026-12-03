@@ -7,11 +7,7 @@ class Api::V1::EmployeesController < Api::V1::BaseController
   private
 
   def employee_scope
-    scope = Employee.includes(
-      :department,
-      :country,
-      current_designation: :department
-    )
+    scope = Employee.includes(:country, current_designation: :department)
 
     if params[:search].present?
       search = "%#{Employee.sanitize_sql_like(params[:search].to_s)}%"
@@ -21,10 +17,12 @@ class Api::V1::EmployeesController < Api::V1::BaseController
       )
     end
 
-    scope = scope.where(department_id: params[:department_id]) if params[:department_id].present?
     scope = scope.where(country_id: params[:country_id]) if params[:country_id].present?
-    scope = scope.where(current_designation_id: params[:current_designation_id]) if params[:current_designation_id].present?
-
+    scope = scope.joins(:employee_designations).where(
+      employee_designations: {
+        is_current: true, designation_id: params[:designation_id]
+      }
+    ) if params[:designation_id].present?
     scope
   end
 

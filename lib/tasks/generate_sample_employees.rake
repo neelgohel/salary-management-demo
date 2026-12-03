@@ -75,9 +75,7 @@ namespace :employees do
           first_name: first_name,
           last_name: last_name,
           personal_email: personal_email,
-          department: department,
           country: country,
-          current_designation: designation,
           date_of_joining: Date.current - (index % 3_650).days,
           status: "active",
           mobile: mobile
@@ -88,8 +86,9 @@ namespace :employees do
 
       employee_designation = EmployeeDesignation.find_or_create_by(
         employee: employee,
-        designation: employee.current_designation,
-        from_date: employee.date_of_joining
+        designation: designation,
+        from_date: employee.date_of_joining,
+        is_current: true, ctc: (10_00_000..25_00_000).to_a.sample
       )
       raise ActiveRecord::RecordInvalid, employee_designation unless employee_designation.persisted?
 

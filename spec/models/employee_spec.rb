@@ -53,4 +53,15 @@ RSpec.describe Employee, type: :model do
       expect(employee.errors[:mobile]).to be_present
     end
   end
+
+  describe "associations" do
+    it "returns its current designation through its current employee designation" do
+      employee = create(:employee)
+      designation = create(:designation)
+      create(:employee_designation, employee: employee, designation: designation, is_current: true)
+
+      expect(employee.designations).to contain_exactly(designation)
+      expect(employee.current_designation).to eq(designation)
+    end
+  end
 end
