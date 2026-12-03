@@ -1,0 +1,119 @@
+require "rails_helper"
+
+RSpec.describe "Api::V1::Payslips", type: :request do
+  let!(:auth_employee) { create(:employee) }
+  let(:auth_headers) { jwt_headers_for(auth_employee) }
+
+  describe "GET /api/v1/employees/:employee_id/payslips" do
+    let(:employee) { create(:employee) }
+
+    it "returns the employee's serialized payslips with pagination metadata" do
+      payslip = create(:payslip, employee: employee)
+      create(:payslip, employee: auth_employee)
+
+      get "/api/v1/employees/#{employee.id}/payslips", headers: auth_headers
+
+      expect(response).to have_http_status(:ok)
+      body = JSON.parse(response.body)
+      expect(body.fetch("data")).to contain_exactly(
+        hash_including(
+          "id" => payslip.id,
+          "employee_id" => employee.id,
+          "from_date" => "2024-01-01",
+          "to_date" => "2024-01-31",
+          "lop_days" => 0.0
+        )
+      )
+      expect(body.fetch("meta")).to eq(
+        "current_page" => 1,
+        "total_pages" => 1,
+        "total_count" => 1,
+        "per_page" => 10
+      )
+    end
+
+    it "paginates the employee's payslips with the most recent period first" do
+      payslips = (1..11).map do |month|
+        create(
+          :payslip,
+          employee: employee,
+          from_date: Date.new(2024, month, 1),
+          to_date: Date.new(2024, month, 28)
+        )
+      end
+
+      get "/api/v1/employees/#{employee.id}/payslips", params: { page: 2 }, headers: auth_headers
+
+      expect(response).to have_http_status(:ok)
+      body = JSON.parse(response.body)
+      expect(body.fetch("data").pluck("id")).to eq([ payslips.first.id ])
+      expect(body.fetch("meta")).to eq(
+        "current_page" => 2,
+        "total_pages" => 2,
+        "total_count" => 11,
+        "per_page" => 10
+      )
+    end
+
+    it "returns not found when the employee does not exist" do
+      get "/api/v1/employees/0/payslips", headers: auth_headers
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "requires authentication" do
+      get "/api/v1/employees/#{employee.id}/payslips"
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
+
+  describe "GET /api/v1/employees/:employee_id/payslips/:payslip_id/payslip_line_items" do
+    it "returns serialized line items for the employee's payslip" do
+      employee = create(:employee)
+      payslip = create(:payslip, employee: employee)
+      other_payslip = create(:payslip)
+      country = create(:country)
+      component = PayComponent.create!(
+        name: "Base Pay",
+        calculation_type: "fixed",
+        value: 1_000,
+        country: country
+      )
+      matching_item = PayslipLineItem.create!(
+        payslip: payslip,
+        line_item: component,
+        amount: 1_000
+      )
+      PayslipLineItem.create!(
+        payslip: other_payslip,
+        line_item: component,
+        amount: 1_000
+      )
+
+      get "/api/v1/employees/#{employee.id}/payslips/#{payslip.id}/payslip_line_items",
+          headers: auth_headers
+
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body).fetch("data")).to contain_exactly(
+        hash_including(
+          "id" => matching_item.id,
+          "payslip_id" => payslip.id,
+          "line_item_type" => "PayComponent",
+          "line_item_id" => component.id,
+          "amount" => 1_000.0
+        )
+      )
+    end
+
+    it "returns not found when the payslip is not owned by the employee" do
+      employee = create(:employee)
+      payslip = create(:payslip)
+
+      get "/api/v1/employees/#{employee.id}/payslips/#{payslip.id}/payslip_line_items",
+          headers: auth_headers
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+end

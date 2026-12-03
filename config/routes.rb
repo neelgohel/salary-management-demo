@@ -6,7 +6,14 @@ Rails.application.routes.draw do
 
   namespace :api do
     namespace :v1 do
-      resources :employees, :designations, :countries, :departments
+      resources :employees, except: :destroy do
+        resources :employee_designations, only: :index
+        resources :payslips, only: :index do
+          resources :payslip_line_items, only: :index
+        end
+      end
+
+      resources :designations, :countries, :departments, except: :destroy
     end
   end
 end

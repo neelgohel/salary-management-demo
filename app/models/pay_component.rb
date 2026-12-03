@@ -5,6 +5,7 @@ class PayComponent < ApplicationRecord
   }.freeze
 
   belongs_to :country
+  has_many :payslip_line_items, as: :line_item
 
   validates :name, :calculation_type, :value, presence: true
   validates :calculation_type, inclusion: { in: CALCULATION_TYPES.values }

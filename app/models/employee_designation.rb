@@ -8,7 +8,6 @@ class EmployeeDesignation < ApplicationRecord
   }
   validates :ctc, presence: true
   validates :is_current, inclusion: { in: [ true, false ] }
-  validates :is_current, uniqueness: { scope: :employee_id }, if: :is_current?
 
   validate :date_range_must_not_overlap
 
