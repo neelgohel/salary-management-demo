@@ -16,6 +16,7 @@
 require 'simplecov'
 SimpleCov.start do
   cover "app/**/*.rb"
+  minimum_coverage 100
 end
 
 RSpec.configure do |config|

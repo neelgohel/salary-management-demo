@@ -4,6 +4,10 @@ class Api::V1::EmployeesController < Api::V1::BaseController
     render_success(employees, meta: pagination_meta(employees))
   end
 
+  def show
+    render_success(employee)
+  end
+
   private
 
   def employee_scope
@@ -33,5 +37,9 @@ class Api::V1::EmployeesController < Api::V1::BaseController
       total_count: employees.total_count,
       per_page: employees.limit_value
     }
+  end
+
+  def employee
+    @employee ||= Employee.find(params[:id])
   end
 end

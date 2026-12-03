@@ -9,6 +9,7 @@ class Employee < ApplicationRecord
           -> { where(is_current: true) },
           class_name: 'EmployeeDesignation'
   has_one :current_designation, through: :current_employee_designation, source: :designation
+  has_many :payslips
 
   devise :invitable, :database_authenticatable,
          :recoverable, :rememberable, :validatable,

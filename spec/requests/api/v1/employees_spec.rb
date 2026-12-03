@@ -132,4 +132,15 @@ RSpec.describe "Api::V1::Employees", type: :request do
       )
     end
   end
+
+  describe "GET /api/v1/employees/:id" do
+    it "returns the requested employee" do
+      employee = create(:employee)
+
+      get "/api/v1/employees/#{employee.id}", headers: auth_headers
+
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body).fetch("data")).to include("id" => employee.id)
+    end
+  end
 end

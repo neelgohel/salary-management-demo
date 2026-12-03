@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_111724) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_110506) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -130,9 +130,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_111724) do
     t.index ["country_id"], name: "index_pay_deductions_on_country_id"
   end
 
+  create_table "payslip_line_items", force: :cascade do |t|
+    t.bigint "payslip_id", null: false
+    t.float "amount", null: false
+    t.string "line_item_type", null: false
+    t.bigint "line_item_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["line_item_type", "line_item_id"], name: "index_payslip_line_items_on_line_item"
+    t.index ["payslip_id"], name: "index_payslip_line_items_on_payslip_id"
+  end
+
+  create_table "payslips", force: :cascade do |t|
+    t.bigint "employee_id", null: false
+    t.date "from_date", null: false
+    t.date "to_date", null: false
+    t.float "lop_days", default: 0.0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["employee_id"], name: "index_payslips_on_employee_id"
+  end
+
   add_foreign_key "designations", "departments"
   add_foreign_key "employee_designations", "designations"
   add_foreign_key "employee_designations", "employees"
   add_foreign_key "pay_components", "countries"
   add_foreign_key "pay_deductions", "countries"
+  add_foreign_key "payslip_line_items", "payslips"
+  add_foreign_key "payslips", "employees"
 end

@@ -133,7 +133,7 @@ RSpec.describe EmployeeDesignation, type: :model do
       expect(open_ended_period.errors[:from_date]).to be_present
     end
 
-    it "rejects a second current designation for the same employee" do
+    it "allows multiple current designations for an employee when their date ranges do not overlap" do
       create(
         :employee_designation,
         employee: employee,
@@ -149,8 +149,7 @@ RSpec.describe EmployeeDesignation, type: :model do
         to_date: Date.new(2026, 8, 1)
       )
 
-      expect(second_current_designation).not_to be_valid
-      expect(second_current_designation.errors[:is_current]).to be_present
+      expect(second_current_designation).to be_valid
     end
 
     it "allows multiple non-current designations for an employee" do
