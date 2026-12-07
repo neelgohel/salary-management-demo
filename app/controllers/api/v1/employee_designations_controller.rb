@@ -1,4 +1,32 @@
 class Api::V1::EmployeeDesignationsController < Api::V1::BaseController
+  def create
+    employee_designation = Employee.find(params[:employee_id])
+                                         .employee_designations
+                                         .new(employee_designation_params)
+
+    if employee_designation.save
+      render_success(
+        employee_designation,
+        I18n.t("api.v1.employee_designations.created"),
+        :created
+      )
+    else
+      render_error(employee_designation.errors.full_messages)
+    end
+  end
+
+  def destroy
+    employee_designation = Employee.find(params[:employee_id])
+                                   .employee_designations
+                                   .find(params[:id])
+    employee_designation.destroy!
+
+    render_success(
+      employee_designation,
+      I18n.t("api.v1.employee_designations.deleted")
+    )
+  end
+
   def index
     employee_designations = Employee.find(params[:employee_id])
                                  .employee_designations
@@ -9,7 +37,28 @@ class Api::V1::EmployeeDesignationsController < Api::V1::BaseController
     render_success(employee_designations, meta: pagination_meta(employee_designations))
   end
 
+  def update
+    employee_designation = Employee.find(params[:employee_id])
+                                   .employee_designations
+                                   .find(params[:id])
+
+    if employee_designation.update(employee_designation_params)
+      render_success(
+        employee_designation,
+        I18n.t("api.v1.employee_designations.updated")
+      )
+    else
+      render_error(employee_designation.errors.full_messages)
+    end
+  end
+
   private
+
+  def employee_designation_params
+    params.require(:employee_designation).permit(
+      :designation_id, :ctc, :from_date, :to_date, :is_current
+    )
+  end
 
   def pagination_meta(employee_designations)
     {

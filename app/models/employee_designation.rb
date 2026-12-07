@@ -9,9 +9,37 @@ class EmployeeDesignation < ApplicationRecord
   validates :ctc, presence: true
   validates :is_current, inclusion: { in: [ true, false ] }
 
+  validate :from_date_is_on_or_before_to_date
+  validate :dates_are_within_employment_period
   validate :date_range_must_not_overlap
 
   private
+
+  def from_date_is_on_or_before_to_date
+    return if from_date.blank? || to_date.blank? || from_date <= to_date
+
+    errors.add(:from_date, "must be on or before to date")
+  end
+
+  def dates_are_within_employment_period
+    return if employee.blank?
+
+    date_of_joining = employee.date_of_joining
+    date_of_exit = employee.date_of_exit
+
+    if from_date.present? && date_of_joining.present? && from_date < date_of_joining
+      errors.add(:from_date, "cannot be before employee's date of joining")
+    end
+    if to_date.present? && date_of_joining.present? && to_date < date_of_joining
+      errors.add(:to_date, "cannot be before employee's date of joining")
+    end
+    if from_date.present? && date_of_exit.present? && from_date > date_of_exit
+      errors.add(:from_date, "cannot be after employee's date of exit")
+    end
+    if to_date.present? && date_of_exit.present? && to_date > date_of_exit
+      errors.add(:to_date, "cannot be after employee's date of exit")
+    end
+  end
 
   def date_range_must_not_overlap
     return if employee_id.blank? || from_date.blank?

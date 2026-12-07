@@ -4,6 +4,55 @@ RSpec.describe "Api::V1::Payslips", type: :request do
   let!(:auth_employee) { create(:employee) }
   let(:auth_headers) { jwt_headers_for(auth_employee) }
 
+  describe "POST /api/v1/employees/:employee_id/payslips" do
+    let(:employee) { create(:employee) }
+    let!(:employee_designation) do
+      create(:employee_designation, employee: employee, ctc: 1_200_000)
+    end
+    let(:payslip_params) do
+      {
+        payslip: {
+          from_date: "2024-04-01",
+          to_date: "2024-04-30",
+          lop_days: 0
+        }
+      }
+    end
+
+    it "generates a payslip for the requested employee" do
+      expect {
+        post "/api/v1/employees/#{employee.id}/payslips",
+             params: payslip_params,
+             as: :json,
+             headers: auth_headers
+      }.to change(Payslip, :count).by(1)
+
+      expect(response).to have_http_status(:created)
+      body = JSON.parse(response.body)
+      expect(body.fetch("message")).to eq("Payslip created successfully")
+      expect(body.fetch("data")).to include(
+        "employee_id" => employee.id,
+        "from_date" => "2024-04-01",
+        "to_date" => "2024-04-30",
+        "lop_days" => 0.0
+      )
+    end
+
+    it "returns validation errors for invalid payslip attributes" do
+      invalid_params = payslip_params.deep_merge(payslip: { lop_days: -1 })
+
+      expect {
+        post "/api/v1/employees/#{employee.id}/payslips",
+             params: invalid_params,
+             as: :json,
+             headers: auth_headers
+      }.not_to change(Payslip, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(JSON.parse(response.body).fetch("message")).to include("Lop days must be greater than or equal to 0")
+    end
+  end
+
   describe "GET /api/v1/employees/:employee_id/payslips" do
     let(:employee) { create(:employee) }
 

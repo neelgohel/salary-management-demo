@@ -31,6 +31,14 @@ en:
   hello: "Hello world"
   api:
     v1:
+      employees:
+        created: "Employee created successfully"
+      employee_designations:
+        created: "Employee designation created successfully"
+        deleted: "Employee designation deleted successfully"
+        updated: "Employee designation updated successfully"
+      payslips:
+        created: "Payslip created successfully"
       departments:
         created: "Department created successfully"
         updated: "Department updated successfully"

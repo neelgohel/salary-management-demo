@@ -15,6 +15,13 @@ RSpec.describe Employee, type: :model do
       expect(build(:employee)).to be_valid
     end
 
+    it "rejects an exit date before the joining date" do
+      employee = build(:employee, date_of_exit: Date.new(2024, 1, 14))
+
+      expect(employee).not_to be_valid
+      expect(employee.errors[:date_of_exit]).to be_present
+    end
+
     it "rejects an invalid email format" do
       employee = build(:employee, email: "invalid-email")
 

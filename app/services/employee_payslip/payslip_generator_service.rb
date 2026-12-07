@@ -8,6 +8,7 @@ module EmployeePayslip
         end
       end
       payslip.save!
+      payslip
     end
 
     private
