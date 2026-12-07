@@ -23,6 +23,65 @@ RSpec.describe EmployeeDesignation, type: :model do
       expect(employee_designation).to be_valid
     end
 
+    it "rejects a from_date after the to_date" do
+      employee_designation = build(
+        :employee_designation,
+        employee: employee,
+        designation: designation,
+        from_date: Date.new(2024, 1, 16),
+        to_date: Date.new(2024, 1, 15)
+      )
+
+      expect(employee_designation).not_to be_valid
+      expect(employee_designation.errors[:from_date]).to include("must be on or before to date")
+    end
+
+    it "rejects dates before the employee's date of joining" do
+      employee_designation = build(
+        :employee_designation,
+        employee: employee,
+        designation: designation,
+        from_date: Date.new(2024, 1, 10),
+        to_date: Date.new(2024, 1, 14)
+      )
+
+      expect(employee_designation).not_to be_valid
+      expect(employee_designation.errors[:from_date])
+        .to include("cannot be before employee's date of joining")
+      expect(employee_designation.errors[:to_date])
+        .to include("cannot be before employee's date of joining")
+    end
+
+    it "rejects dates after the employee's date of exit" do
+      employee.update!(date_of_exit: Date.new(2024, 12, 31))
+      employee_designation = build(
+        :employee_designation,
+        employee: employee,
+        designation: designation,
+        from_date: Date.new(2025, 1, 1),
+        to_date: Date.new(2025, 1, 31)
+      )
+
+      expect(employee_designation).not_to be_valid
+      expect(employee_designation.errors[:from_date])
+        .to include("cannot be after employee's date of exit")
+      expect(employee_designation.errors[:to_date])
+        .to include("cannot be after employee's date of exit")
+    end
+
+    it "allows dates on the employee's joining and exit dates" do
+      employee.update!(date_of_exit: Date.new(2024, 12, 31))
+      employee_designation = build(
+        :employee_designation,
+        employee: employee,
+        designation: designation,
+        from_date: employee.date_of_joining,
+        to_date: employee.date_of_exit
+      )
+
+      expect(employee_designation).to be_valid
+    end
+
     it "rejects a duplicate employee, designation, from_date, and to_date" do
       existing_employee_designation = create(:employee_designation, employee: employee, designation: designation)
       duplicate = build(
@@ -185,6 +244,5 @@ RSpec.describe EmployeeDesignation, type: :model do
 
       expect(employee_designation).to be_valid
     end
-
   end
 end

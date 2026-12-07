@@ -1,4 +1,19 @@
 class Api::V1::EmployeesController < Api::V1::BaseController
+  def create
+    attributes = employee_params
+    employee = Employee.new(attributes.except(:employee_designations))
+    employee.password = Devise.friendly_token(32)
+    employee.employee_designations_attributes = attributes[:employee_designations] || []
+
+    if employee.save
+      employee.invite!
+      DeviseInvitable::Invitation.where(invitable: employee).update_all(resource_created_at: employee.created_at)
+      render_success(employee, I18n.t("api.v1.employees.created"), :created)
+    else
+      render_error(employee.errors.full_messages)
+    end
+  end
+
   def index
     employees = employee_scope.order(:id).page(params[:page]).per(10)
     render_success(employees, meta: pagination_meta(employees))
@@ -41,5 +56,13 @@ class Api::V1::EmployeesController < Api::V1::BaseController
 
   def employee
     @employee ||= Employee.find(params[:id])
+  end
+
+  def employee_params
+    params.require(:employee).permit(
+      :email, :employee_code, :first_name, :last_name, :personal_email,
+      :country_id, :date_of_joining, :date_of_exit, :status, :mobile,
+      employee_designations: %i[designation_id ctc from_date to_date is_current]
+    )
   end
 end

@@ -1,4 +1,22 @@
 class Api::V1::PayslipsController < Api::V1::BaseController
+  def create
+    employee = Employee.find(params[:employee_id])
+    payslip = employee.payslips.new(payslip_params)
+
+    return render_error(payslip.errors.full_messages) unless payslip.valid?
+
+    payslip = EmployeePayslip::PayslipGeneratorService.new(
+      employee_id: employee.id,
+      from_date: payslip.from_date,
+      to_date: payslip.to_date,
+      lop_days: payslip.lop_days
+    ).generate
+
+    render_success(payslip, I18n.t("api.v1.payslips.created"), :created)
+  rescue ActiveRecord::RecordInvalid => error
+    render_error(error.record.errors.full_messages)
+  end
+
   def index
     payslips = Employee.find(params[:employee_id])
                        .payslips
@@ -10,6 +28,10 @@ class Api::V1::PayslipsController < Api::V1::BaseController
   end
 
   private
+
+  def payslip_params
+    params.require(:payslip).permit(:from_date, :to_date, :lop_days)
+  end
 
   def pagination_meta(payslips)
     {

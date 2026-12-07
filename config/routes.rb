@@ -7,8 +7,8 @@ Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
       resources :employees, except: :destroy do
-        resources :employee_designations, only: :index
-        resources :payslips, only: :index do
+        resources :employee_designations
+        resources :payslips, only: %i[index create] do
           resources :payslip_line_items, only: :index
         end
       end
