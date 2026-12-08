@@ -13,7 +13,11 @@ Rails.application.routes.draw do
         end
       end
 
-      resources :designations, :countries, :departments, except: :destroy
+      resources :countries, except: :destroy do
+        resources :pay_components, only: :index
+        resources :pay_deductions, only: :index
+      end
+      resources :designations, :departments, except: :destroy
     end
   end
 end
