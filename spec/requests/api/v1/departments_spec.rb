@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe "Api::V1::Departments", type: :request do
-  let!(:auth_employee) { create(:employee) }
+  let!(:auth_employee) { create(:employee, is_full_admin: true) }
   let(:auth_headers) { jwt_headers_for(auth_employee) }
 
   describe "GET /api/v1/departments" do

@@ -1,4 +1,6 @@
 class Api::V1::EmployeeDesignationsController < Api::V1::BaseController
+  skip_before_action :employee_has_access!, only: %i[index]
+
   def create
     employee_designation = Employee.find(params[:employee_id])
                                          .employee_designations
@@ -28,6 +30,8 @@ class Api::V1::EmployeeDesignationsController < Api::V1::BaseController
   end
 
   def index
+    return unless check_employee_authorization!(employee)
+
     employee_designations = Employee.find(params[:employee_id])
                                  .employee_designations
                                  .order(:id)

@@ -11,6 +11,7 @@ class ApplicationController < ActionController::API
     render json: { message: message }, status: status
   end
 
+
   private
 
   def serializer_for(data)

@@ -1,4 +1,6 @@
 class Api::V1::PayslipsController < Api::V1::BaseController
+  skip_before_action :employee_has_access!, only: %i[index]
+
   def create
     employee = Employee.find(params[:employee_id])
     payslip = employee.payslips.new(payslip_params)
@@ -20,6 +22,8 @@ class Api::V1::PayslipsController < Api::V1::BaseController
   end
 
   def index
+    check_employee_authorization!(employee)
+
     payslips = Employee.find(params[:employee_id])
                        .payslips
                        .order(from_date: :desc)
