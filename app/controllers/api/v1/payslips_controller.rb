@@ -13,6 +13,8 @@ class Api::V1::PayslipsController < Api::V1::BaseController
     ).generate
 
     render_success(payslip, I18n.t("api.v1.payslips.created"), :created)
+  rescue EmployeePayslip::PayslipError => error
+    render_error(error.message)
   rescue ActiveRecord::RecordInvalid => error
     render_error(error.record.errors.full_messages)
   end

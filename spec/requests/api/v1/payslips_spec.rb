@@ -9,6 +9,22 @@ RSpec.describe "Api::V1::Payslips", type: :request do
     let!(:employee_designation) do
       create(:employee_designation, employee: employee, ctc: 1_200_000)
     end
+    let!(:pay_component) do
+      PayComponent.create!(
+        country: employee.country,
+        name: "Base Pay",
+        calculation_type: "fixed",
+        value: 4_000
+      )
+    end
+    let!(:pay_deduction) do
+      PayDeduction.create!(
+        country: employee.country,
+        name: "Insurance",
+        calculation_type: "fixed",
+        value: 500
+      )
+    end
     let(:payslip_params) do
       {
         payslip: {
@@ -50,6 +66,39 @@ RSpec.describe "Api::V1::Payslips", type: :request do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(JSON.parse(response.body).fetch("message")).to include("Lop days must be greater than or equal to 0")
+    end
+
+    it "returns a payslip error when pay components or deductions are missing" do
+      pay_deduction.destroy!
+
+      expect {
+        post "/api/v1/employees/#{employee.id}/payslips",
+             params: payslip_params,
+             as: :json,
+             headers: auth_headers
+      }.not_to change(Payslip, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(JSON.parse(response.body).fetch("message")).to include(
+        "Cannot generate payslip without pay components or deductions"
+      )
+    end
+
+    it "returns record validation errors when the generated payslip cannot be saved" do
+      invalid_payslip = build(:payslip, employee: employee)
+      invalid_payslip.errors.add(:base, "Payslip could not be saved")
+      generator = instance_double(EmployeePayslip::PayslipGeneratorService)
+      record_invalid = ActiveRecord::RecordInvalid.new(invalid_payslip)
+      allow(EmployeePayslip::PayslipGeneratorService).to receive(:new).and_return(generator)
+      allow(generator).to receive(:generate).and_raise(record_invalid)
+
+      post "/api/v1/employees/#{employee.id}/payslips",
+           params: payslip_params,
+           as: :json,
+           headers: auth_headers
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(JSON.parse(response.body).fetch("message")).to include("Payslip could not be saved")
     end
   end
 

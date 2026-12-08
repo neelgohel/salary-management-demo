@@ -104,7 +104,10 @@ RSpec.describe EmployeePayslip::PayslipBreakupService do
         lop_days: 0
       )
 
-      expect { invalid_period.generate_breakup }.to raise_error(RuntimeError, "End date must be before start date")
+      expect { invalid_period.generate_breakup }.to raise_error(
+        EmployeePayslip::PayslipError,
+        "End date must be before start date"
+      )
     end
 
     it "raises an error when there are no payable days" do
@@ -117,7 +120,10 @@ RSpec.describe EmployeePayslip::PayslipBreakupService do
 
       expect do
         no_payable_days.generate_breakup
-      end.to raise_error(RuntimeError, "Cannot generate payslip breakup for 0 or less days")
+      end.to raise_error(
+        EmployeePayslip::PayslipError,
+        "Cannot generate payslip breakup for 0 or less days"
+      )
     end
 
     it "raises an error when deductions result in a negative net amount" do
@@ -136,7 +142,19 @@ RSpec.describe EmployeePayslip::PayslipBreakupService do
 
       expect do
         full_month.generate_breakup
-      end.to raise_error(RuntimeError, "Cannot generate payslip with negative net amount")
+      end.to raise_error(
+        EmployeePayslip::PayslipError,
+        "Cannot generate payslip with negative net amount"
+      )
+    end
+
+    it "raises a custom error when pay components or deductions are not configured" do
+      allow(service).to receive(:pay_deductions).and_return([])
+
+      expect { service.generate_breakup }.to raise_error(
+        EmployeePayslip::PayslipError,
+        "Cannot generate payslip without pay components or deductions"
+      )
     end
   end
 end
