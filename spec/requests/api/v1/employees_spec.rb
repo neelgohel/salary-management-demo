@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe "Api::V1::Employees", type: :request do
-  let!(:auth_employee) { create(:employee) }
+  let!(:auth_employee) { create(:employee, is_full_admin: true) }
   let(:auth_headers) { jwt_headers_for(auth_employee) }
 
   describe "POST /api/v1/employees" do
@@ -284,6 +284,33 @@ RSpec.describe "Api::V1::Employees", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(JSON.parse(response.body).fetch("data")).to include("id" => employee.id)
+    end
+
+    it "allows employees to view their own record but not another employee's" do
+      employee = create(:employee)
+      other_employee = create(:employee)
+      headers = jwt_headers_for(employee)
+
+      get "/api/v1/employees/#{employee.id}", headers: headers
+
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body).dig("data", "id")).to eq(employee.id)
+
+      get "/api/v1/employees/#{other_employee.id}", headers: headers
+
+      expect(response).to have_http_status(:forbidden)
+      expect(JSON.parse(response.body).fetch("message")).to eq("You do not have access")
+    end
+  end
+
+  describe "GET /api/v1/employees/current" do
+    it "returns the authenticated employee's own record" do
+      employee = create(:employee)
+
+      get "/api/v1/employees/current", headers: jwt_headers_for(employee)
+
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body).dig("data", "id")).to eq(employee.id)
     end
   end
 end

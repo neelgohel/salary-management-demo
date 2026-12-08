@@ -6,6 +6,7 @@ Rails.application.routes.draw do
 
   namespace :api do
     namespace :v1 do
+      get "employees/current"
       resources :employees, except: :destroy do
         resources :employee_designations
         resources :payslips, only: %i[index create] do

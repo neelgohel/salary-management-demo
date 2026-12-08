@@ -1,4 +1,5 @@
 class Api::V1::EmployeesController < Api::V1::BaseController
+  skip_before_action :employee_has_access!, only: %i[show current]
   def create
     attributes = employee_params
     employee = Employee.new(attributes.except(:employee_designations))
@@ -20,7 +21,13 @@ class Api::V1::EmployeesController < Api::V1::BaseController
   end
 
   def show
+    return unless check_employee_authorization!(employee)
+
     render_success(employee)
+  end
+
+  def current
+    render_success(current_employee)
   end
 
   private

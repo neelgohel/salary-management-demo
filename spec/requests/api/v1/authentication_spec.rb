@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe "Api::V1::Authentication", type: :request do
-  let!(:employee) { create(:employee) }
+  let!(:employee) { create(:employee, is_full_admin: true) }
   let(:credentials) { { employee: { email: employee.email, password: "password" } } }
 
   describe "POST /api/v1/employees/sign_in" do
@@ -52,5 +52,14 @@ RSpec.describe "Api::V1::Authentication", type: :request do
     get "/api/v1/countries", headers: { "Authorization" => "Bearer invalid-token" }
 
     expect(response).to have_http_status(:unauthorized)
+  end
+
+  it "forbids non-admin employees from administrator-only endpoints" do
+    non_admin = create(:employee)
+
+    get "/api/v1/countries", headers: jwt_headers_for(non_admin)
+
+    expect(response).to have_http_status(:forbidden)
+    expect(JSON.parse(response.body).fetch("message")).to eq("You do not have access")
   end
 end
